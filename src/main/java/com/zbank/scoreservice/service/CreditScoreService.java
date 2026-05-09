@@ -26,45 +26,44 @@ public class CreditScoreService {
 	
 	public CreditScoreResponse getCreditScore(String pan) {
 
-        User user = userRepository.findById(pan)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+	    User user = userRepository.findById(pan)
+	            .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // 1. If already exists → return directly
-        if (user.getCreditScore() != null && user.getCreditScore() > 0) {
-            return new CreditScoreResponse(pan, user.getCreditScore(), "EXISTING");
-        }
+	    // 1. return existing score
+	    if (user.getCreditScore() != null && user.getCreditScore() > 0) {
+	        return new CreditScoreResponse(pan, user.getCreditScore(), "EXISTING");
+	    }
 
-        // 2. Get employment
-        Employment emp = employmentRepository.findTopByPan(pan)
-                .orElseThrow(() -> new RuntimeException("Employment not found"));
+	    Employment emp = employmentRepository.findTopByPan(pan)
+	            .orElseThrow(() -> new RuntimeException("Employment not found"));
 
-        BigDecimal monthlySalary = emp.getMonthlySalary();
+	    BigDecimal monthlySalary = emp.getMonthlySalary();
+	    BigDecimal annualSalary = monthlySalary.multiply(BigDecimal.valueOf(12));
 
-        BigDecimal annualSalary = monthlySalary.multiply(BigDecimal.valueOf(12));
+	    int cardCount = cardRepository.countByPan(pan);
 
-        // 3. Count cards
-        int cardCount = cardRepository.countByPan(pan);
+	    int score;
 
-        int score;
+	    // 2. Salary-based scoring FIRST
+	    if (annualSalary.compareTo(BigDecimal.valueOf(200000)) > 0) {
+	        score = 500;
+	    }
+	    else if (annualSalary.compareTo(BigDecimal.valueOf(50000)) > 0) {
+	        score = 150;
+	    }
+	    else {
+	        score = 50;
+	    }
 
-        // 4. Apply rules
-        if (cardCount >= 2) {
-            score = 300;
-        } 
-        else if (annualSalary.compareTo(BigDecimal.valueOf(200000)) > 0) {
-            score = 500;
-        } 
-        else if (annualSalary.compareTo(BigDecimal.valueOf(50000)) > 0) {
-            score = 150;
-        } 
-        else {
-            score = 50;
-        }
-        
-        // 5. Update DB (IMPORTANT - acceptance criteria)
-        user.setCreditScore(score);
-        userRepository.save(user);
+	    // 3. Card rule override (ONLY if strong condition met)
+	    if (cardCount >= 2) {
+	        score = 300;
+	    }
 
-        return new CreditScoreResponse(pan, score, "CALCULATED");
-    }
+	    // 4. Save
+	    user.setCreditScore(score);
+	    userRepository.save(user);
+
+	    return new CreditScoreResponse(pan, score, "CALCULATED");
+	}
 }

@@ -3,11 +3,15 @@ package com.zbank.scoreservice.entity;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
+@Entity
+@Table(name = "card")
 public class Card {
 
 	@Id
